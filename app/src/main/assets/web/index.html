@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Lite TV Control</title>
+  <style>
+    :root {
+      --bg: #0a0e1a;
+      --glass: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.16);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; padding: 20px; color: var(--text);
+      background: radial-gradient(circle at top, #1b2a4a 0%, var(--bg) 60%);
+      min-height: 100vh;
+    }
+    .wrap { max-width: 820px; margin: 0 auto; }
+    .card {
+      background: var(--glass); border: 1px solid var(--border);
+      border-radius: 20px; padding: 18px; margin-bottom: 16px;
+      backdrop-filter: blur(12px);
+    }
+    h1 { margin: 0 0 6px; font-size: 22px; }
+    p { margin: 0; color: var(--muted); font-size: 14px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+    button, .btn {
+      border: 1px solid var(--border); background: var(--glass); color: var(--text);
+      padding: 10px 16px; border-radius: 999px; cursor: pointer; font-size: 14px;
+    }
+    button.active, button.primary {
+      background: #ffffff; color: #0b1020; font-weight: 600; border-color: #fff;
+    }
+    input[type="text"], input[type="password"] {
+      background: rgba(0,0,0,0.35); border: 1px solid var(--border);
+      color: var(--text); padding: 10px 14px; border-radius: 12px; width: 100%;
+    }
+    .row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px; border-radius: 14px; background: rgba(255,255,255,0.05);
+      margin-bottom: 8px; gap: 10px;
+    }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .hidden { display: none; }
+    #msg { font-size: 13px; color: var(--accent); margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Lite TV Control</h1>
+      <p id="statusText">Masukkan PIN dari layar TV untuk terhubung.</p>
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <input id="pinInput" type="password" placeholder="PIN 4 digit" maxlength="6" />
+        <button class="primary" onclick="connect()">Hubungkan</button>
+      </div>
+      <div id="msg"></div>
+    </div>
+
+    <div id="panel" class="hidden">
+      <div class="tabs">
+        <button id="tApps" class="active" onclick="showTab('apps')">Aplikasi</button>
+        <button id="tWifi" onclick="showTab('wifi')">Scan WiFi</button>
+        <button id="tApk" onclick="showTab('apk')">Upload APK</button>
+        <button id="tBackup" onclick="showTab('backup')">Backup &amp; Restore</button>
+      </div>
+
+      <div id="tab-apps" class="card"></div>
+      <div id="tab-wifi" class="card hidden"></div>
+      <div id="tab-apk" class="card hidden">
+        <p style="margin-bottom:12px;">Pilih file .apk untuk dipasang langsung di layar TV:</p>
+        <input id="apkFile" type="file" accept=".apk" />
+        <div style="margin-top:12px;">
+          <button class="primary" onclick="uploadApk()">Unggah &amp; Pasang</button>
+        </div>
+      </div>
+      <div id="tab-backup" class="card hidden">
+        <div class="actions" style="margin-bottom:14px;">
+          <button class="primary" onclick="downloadBackup()">Download Backup JSON</button>
+          <button onclick="resetDefaults()">Reset Pengaturan</button>
+        </div>
+        <p style="margin-bottom:8px;">Atau pilih file backup JSON untuk dipulihkan:</p>
+        <input id="restoreFile" type="file" accept=".json,application/json" />
+        <div style="margin-top:12px;">
+          <button onclick="restoreBackup()">Restore Sekarang</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let pin = localStorage.getItem('litetv_pin') || '';
+    if (pin) document.getElementById('pinInput').value = pin;
+
+    const note = (t) => document.getElementById('msg').textContent = t;
+    const api = (url, opt = {}) => fetch(url, {
+      ...opt, headers: { 'X-Pin': pin, ...(opt.headers || {}) }
+    });
+
+    async function connect() {
+      pin = document.getElementById('pinInput').value.trim();
+      const res = await api('/api/status');
+      if (!res.ok) return note('PIN salah atau server tidak merespons.');
+      localStorage.setItem('litetv_pin', pin);
+      const s = await res.json();
+      document.getElementById('statusText').textContent =
+        `Terhubung • ${s.ip}:${s.port} • Sisa ${s.freeStorageGb} GB • ${s.totalApps} aplikasi`;
+      document.getElementById('panel').classList.remove('hidden');
+      note('Terhubung ke TV.');
+      loadApps();
+    }
+
+    function showTab(name) {
+      ['apps','wifi','apk','backup'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+      });
+      document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+      document.getElementById('t' + name[0].toUpperCase() + name.slice(1)).classList.add('active');
+      if (name === 'apps') loadApps();
+      if (name === 'wifi') loadWifi();
+    }
+
+    async function loadApps() {
+      const box = document.getElementById('tab-apps');
+      const res = await api('/api/apps');
+      const list = await res.json();
+      box.innerHTML = list.map(a => `
+        <div class="row">
+          <div>
+            <strong>${a.label}</strong>
+            <div style="font-size:12px;color:var(--muted)">${a.category}${a.isHidden ? ' • Tersembunyi' : ''}</div>
+          </div>
+          <div class="actions">
+            <button onclick="post('/api/launch?pkg=${encodeURIComponent(a.packageName)}','Membuka aplikasi')">Buka</button>
+            <button onclick="post('/api/toggle-fav?pkg=${encodeURIComponent(a.packageName)}','Favorit diperbarui',loadApps)">${a.isFavorite ? '★ Fav' : '☆ Fav'}</button>
+            <button onclick="post('/api/toggle-hide?pkg=${encodeURIComponent(a.packageName)}','Status diperbarui',loadApps)">${a.isHidden ? 'Tampilkan' : 'Sembunyikan'}</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function loadWifi() {
+      const box = document.getElementById('tab-wifi');
+      box.innerHTML = '<p>Memindai WiFi sekitar...</p>';
+      const res = await api('/api/wifi');
+      const list = await res.json();
+      box.innerHTML = `<button style="margin-bottom:12px" onclick="loadWifi()">Refresh</button>` +
+        (list.length ? list.map(w => `
+          <div class="row">
+            <div><strong>${w.ssid}</strong><div style="font-size:12px;color:var(--muted)">${w.frequencyLabel} • ${w.levelDbm} dBm • ${w.security}</div></div>
+            <div>${w.signalPercent}%</div>
+          </div>`).join('') : '<p>Tidak ada jaringan terbaca. Pastikan izin Lokasi aktif di TV.</p>');
+    }
+
+    async function post(url, doneMsg, cb) {
+      const res = await api(url, { method: 'POST' });
+      note(res.ok ? doneMsg : 'Gagal memproses perintah.');
+      if (res.ok && cb) cb();
+    }
+
+    async function uploadApk() {
+      const f = document.getElementById('apkFile').files[0];
+      if (!f) return note('Pilih file APK dulu.');
+      const fd = new FormData();
+      fd.append('file', f);
+      note('Mengunggah APK...');
+      const res = await api('/api/upload-apk', { method: 'POST', body: fd });
+      note(res.ok ? 'APK terkirim. Konfirmasi instalasi di layar TV.' : 'Upload gagal.');
+    }
+
+    function downloadBackup() {
+      window.location = '/api/backup?pin=' + encodeURIComponent(pin);
+    }
+
+    async function restoreBackup() {
+      const f = document.getElementById('restoreFile').files[0];
+      if (!f) return note('Pilih file backup JSON dulu.');
+      const text = await f.text();
+      const res = await api('/api/restore', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: text
+      });
+      note(res.ok ? 'Backup berhasil dipulihkan.' : 'File JSON tidak valid.');
+    }
+
+    async function resetDefaults() {
+      if (!confirm('Reset semua pengaturan ke awal?')) return;
+      await post('/api/reset', 'Pengaturan direset ke awal.', loadApps);
+    }
+  </script>
+</body>
+</html>
