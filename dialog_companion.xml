@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="640dp"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_glass_dock"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="28dp">
+
+    <!-- Kolom Kiri: QR Code, URL, PIN -->
+    <LinearLayout
+        android:layout_width="210dp"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <ImageView
+            android:id="@+id/ivQrCode"
+            android:layout_width="168dp"
+            android:layout_height="168dp"
+            android:background="#FFFFFFFF"
+            android:contentDescription="QR Code"
+            android:padding="8dp" />
+
+        <TextView
+            android:id="@+id/tvServerUrl"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="http://0.0.0.0:8080"
+            android:textColor="#E6FFFFFF"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/tvPinBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_glass_pill"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="4dp"
+            android:text="PIN: ----"
+            android:textColor="#FFFFFFFF"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <!-- Kolom Kanan: Info & Tombol Backup/Restore -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="28dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:text="Kontrol HP/PC &amp; Backup"
+            android:textColor="#FFFFFFFF"
+            android:textSize="22sp" />
+
+        <TextView
+            android:id="@+id/tvBackupNote"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Satu jaringan WiFi • Tanpa instal aplikasi"
+            android:textColor="#B3E2E8F0"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/btnExportBackup"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/bg_glass_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="Export Backup JSON"
+            android:textColor="@color/pill_text_selector"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/btnImportBackup"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_glass_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="Restore dari Backup Lokal"
+            android:textColor="@color/pill_text_selector"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/btnCloseCompanion"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_glass_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="Tutup"
+            android:textColor="@color/pill_text_selector"
+            android:textSize="14sp" />
+    </LinearLayout>
+</LinearLayout>
