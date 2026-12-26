@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="tv_bg_deep">#090C14</color>
+    <color name="tv_glass_surface">#2EFFFFFF</color>
+    <color name="tv_glass_stroke">#3DFFFFFF</color>
+    <color name="tv_text_primary">#FFFFFFFF</color>
+    <color name="tv_text_secondary">#B3E2E8F0</color>
+</resources>
